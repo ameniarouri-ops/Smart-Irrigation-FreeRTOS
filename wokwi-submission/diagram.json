@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "author": "AMENI AROURI",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-st-nucleo-c031c6", "id": "nucleo", "top": 10.43, "left": 18.22, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -10.9, "left": -96.2, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot2", "top": -20.5, "left": 307, "attrs": {} },
+    { "type": "wokwi-led", "id": "led1", "top": -90, "left": 3.8, "attrs": { "color": "green" } },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": -99.6,
+      "left": 272.6,
+      "attrs": { "color": "blue" }
+    },
+    { "type": "wokwi-resistor", "id": "r1", "top": -35, "left": 52, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": -35, "left": 119, "attrs": { "value": "220" } },
+    { "type": "wokwi-potentiometer", "id": "pot3", "top": 113.9, "left": -259.4, "attrs": {} },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": -70.6,
+      "left": -240,
+      "attrs": { "color": "red", "xray": "1" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led3",
+      "top": 159.6,
+      "left": 368.6,
+      "attrs": { "color": "red" }
+    },
+    { "type": "wokwi-resistor", "id": "r3", "top": 150, "left": 220, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "$serialMonitor:TX", "nucleo:PA3", "", [] ],
+    [ "$serialMonitor:RX", "nucleo:PA2", "", [] ],
+    [ "pot1:VCC", "nucleo:3V3", "red", [] ],
+    [ "pot1:GND", "nucleo:GND", "black", [] ],
+    [ "pot1:SIG", "nucleo:PA0", "green", [] ],
+    [ "pot2:VCC", "nucleo:3V3", "red", [] ],
+    [ "pot2:GND", "nucleo:GND", "black", [] ],
+    [ "pot2:SIG", "nucleo:PA1", "green", [] ],
+    [ "pot3:VCC", "nucleo:3V3", "red", [] ],
+    [ "pot3:GND", "nucleo:GND", "black", [] ],
+    [ "pot3:SIG", "nucleo:PA4", "green", [] ],
+    [ "nucleo:PA5", "r1:1", "green", [] ],
+    [ "r1:2", "led1:A", "green", [] ],
+    [ "led1:C", "nucleo:GND", "black", [] ],
+    [ "nucleo:PA6", "r2:1", "green", [] ],
+    [ "r2:2", "led2:A", "green", [] ],
+    [ "led2:C", "nucleo:GND", "black", [] ],
+    [ "btn1:1.l", "nucleo:PA7", "green", [] ],
+    [ "btn1:2.l", "nucleo:GND", "black", [] ],
+    [ "nucleo:PA8", "r3:1", "red", [] ],
+    [ "r3:2", "led3:A", "red", [] ],
+    [ "led3:C", "nucleo:GND", "black", [] ]
+  ],
+  "dependencies": {}
+}
