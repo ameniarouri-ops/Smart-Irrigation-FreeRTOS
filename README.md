@@ -1,78 +1,81 @@
-﻿# Smart Irrigation System - STM32 NUCLEO-C031C6 (FreeRTOS, Wokwi)
+# Smart Irrigation System — STM32 NUCLEO-C031C6 + FreeRTOS
 
-Course project: "Gestion d'un systeme d'arrosage automatique intelligent".
-Authors: AMENI AROURI
+A two-zone automatic irrigation prototype developed for the FST course project *Gestion d'un système d'arrosage automatique intelligent*.
 
-**Wokwi simulation (main deliverable): https://wokwi.com/projects/483892386908803073**
+**Author:** Amani Arouri  
+**Main deliverable:** STM32duino FreeRTOS implementation simulated in Wokwi  
+**Wokwi simulation:** https://wokwi.com/projects/483892386908803073
 
 ## What it does
 
-A two-zone automatic irrigation system running six FreeRTOS tasks on a simulated NUCLEO-C031C6 (STM32duino FreeRTOS). Two simulated humidity sensors are read every 5 s. When a zone is below the threshold set by a potentiometer, a request goes through a queue to a valve task that opens that zone's valve LED for 10 s (configurable). An emergency button closes both valves at once and lights a red LED. All events are printed on the serial monitor.
+Two potentiometers simulate soil-moisture sensors. A third potentiometer sets the dry-soil threshold. When a zone's reading falls below the threshold, a FreeRTOS task sends an irrigation request through a queue. A dedicated task controls the two valve LEDs and closes each after its configured duration. A separate emergency-button task signals a high-priority shutdown task.
 
-## Repository content
+## FreeRTOS architecture
 
-| Path | Content |
+Six tasks are used:
+
+| Task | Responsibility |
 |---|---|
-| `wokwi-submission/sketch.ino` | Complete commented source code |
-| `wokwi-submission/diagram.json` | Wokwi circuit |
-| `wokwi-submission/libraries.txt` | Library used: STM32duino FreeRTOS |
-| `docs/task_diagram.md`, `docs/task_diagram.png` | Task diagram (roles and interactions) |
-| `docs/system_architecture.md` | System logic |
-| `docs/synchronization.md` | Queues, semaphore and mutexes, with justification |
-| `docs/hardware_mapping.md` | Components and pins |
-| `docs/requirements_traceability.md` | Requirement to code mapping |
-| `evidence/` | Optional supporting evidence (not required by the assignment) |
+| `TaskSensor` | Reads both simulated moisture inputs every 5 seconds |
+| `TaskValve` | Processes irrigation requests and controls valve timers |
+| `TaskButton` | Polls and debounces the active-LOW emergency button |
+| `TaskEmergency` | Latches emergency state, closes both outputs and clears pending requests |
+| `TaskThreshold` | Reads the threshold potentiometer every 500 ms |
+| `TaskLogger` | Sole UART writer; receives log events through a queue |
 
-## How to run
+Synchronization uses two queues, one binary semaphore and three mutexes. The history buffer is currently written but not consumed by another task; this is documented as a future extension rather than a claimed feature.
 
-1. Open the Wokwi link above and press the green Play button.
-2. Open the serial monitor under the circuit. Move the three potentiometers (humidity zone 1, humidity zone 2, threshold) and press the red button to test.
+## Repository structure
 
-## Hardware and pins
+- `wokwi-submission/sketch.ino` — canonical six-task FreeRTOS implementation.
+- `wokwi-submission/diagram.json` — Wokwi NUCLEO-C031C6 circuit and wiring.
+- `wokwi-submission/libraries.txt` — required Wokwi library.
+- `docs/` — architecture, synchronization, hardware mapping, requirements traceability and verification checklist.
+- `tests/` — automated checks for source/circuit consistency.
 
-| Function | Wokwi part | STM32 pin |
-|---|---|---|
-| Soil moisture sensor 1 | pot1 | PA0 |
-| Soil moisture sensor 2 | pot2 | PA1 |
-| UART TX / RX | serial monitor | PA2 / PA3 |
-| Threshold potentiometer | pot3 | PA4 |
-| Zone 1 valve LED (green) | led1 | PA5 |
-| Zone 2 valve LED (blue) | led2 | PA6 |
-| Emergency button (active LOW) | btn1 | PA7 |
-| Emergency LED (red) | led3 | PA8 |
+The root-level `sketch.ino` is an earlier single-loop prototype. Use the `wokwi-submission/` version for the documented six-task FreeRTOS design.
 
-## FreeRTOS design
+## Run the simulation
 
-| Task | Priority | Role |
-|---|---|---|
-| TaskEmergency | 4 | Waits on the binary semaphore, closes both valves, lights the red LED |
-| TaskValve | 3 | Reads valveQueue, opens and closes valves (10 s default, one timer per zone) |
-| TaskButton | 3 | Polls the button every 20 ms with debounce, gives the semaphore |
-| TaskSensor | 2 | Reads both sensors every 5 s, sends a request when a zone is dry |
-| TaskThreshold | 2 | Reads the potentiometer every 500 ms, updates the shared threshold |
-| TaskLogger | 1 | Only task that writes to the UART |
+1. Open the [Wokwi project](https://wokwi.com/projects/483892386908803073).
+2. Start the simulation and open the serial monitor.
+3. Adjust the two sensor potentiometers and the threshold potentiometer.
+4. Press the red emergency button and confirm that both valve LEDs turn off and the red indicator turns on.
 
-| Mechanism | Object | Purpose |
-|---|---|---|
-| Queue | valveQueue | TaskSensor to TaskValve (irrigation requests) |
-| Queue | logQueue | all tasks to TaskLogger |
-| Binary semaphore | emergencySem | TaskButton to TaskEmergency |
-| Mutex | thresholdMutex | shared humidity threshold |
-| Mutex | historyMutex | humidity history buffer |
-| Mutex | adcMutex | analogRead shared by two tasks |
+The emergency behaviour must be checked against the steps in [the verification checklist](docs/verification_checklist.md). A full controlled test campaign has not yet been recorded.
 
-Details: `docs/synchronization.md`.
+## Run repository checks
 
-## Simulation status
+Requires Python 3.10+ and pytest:
 
-Wokwi project: https://wokwi.com/projects/483892386908803073
+```bash
+python -m pip install pytest
+pytest
+```
 
-Simulation runs were attempted. Serial output was observed, but a complete set of controlled test results has not been collected. Emergency-stop behavior has not been fully verified end-to-end.
-## Design decisions and limits
+These tests validate repository integrity and pin/task consistency. They do **not** compile the firmware or prove runtime behaviour in Wokwi.
 
-- The emergency stop is latched: the system stays in emergency until the simulation is restarted.
-- The humidity history is written under its mutex but no task reads it in this version.
-- Humidity and threshold are raw 12-bit ADC values (0 to 4095).
-- The valve duration is a constant (`valveDurationMs`) changed in the source code.
-- The threshold is read once in `setup()` before the tasks start, then updated every 500 ms.
-- Only the Wokwi simulation was done. No physical board test and no STM32CubeIDE integration were performed.
+## Pin mapping
+
+| Function | Pin |
+|---|---|
+| Moisture input — zone 1 | PA0 |
+| Moisture input — zone 2 | PA1 |
+| UART | PA2 / PA3 |
+| Threshold potentiometer | PA4 |
+| Valve LED — zone 1 | PA5 |
+| Valve LED — zone 2 | PA6 |
+| Emergency button (active LOW) | PA7 |
+| Emergency indicator LED | PA8 |
+
+## Status and limitations
+
+- [x] Six-task STM32duino FreeRTOS source and Wokwi circuit.
+- [x] Queue-based irrigation requests and centralized logging.
+- [x] Debounced emergency-button task and latched shutdown implementation.
+- [x] Automated repository-integrity tests and CI workflow.
+- [ ] Complete controlled Wokwi test evidence, including emergency-stop timing and repeated button presses.
+- [ ] Physical NUCLEO-C031C6 validation.
+- [ ] Separate STM32CubeMX/CubeIDE HAL port and compilation.
+
+Only the Wokwi-oriented STM32duino implementation is included as the main deliverable. The project has not been validated on a physical board and does not claim a completed STM32CubeIDE/HAL integration. The emergency stop is a latched software action in this prototype, not a certified safety function.
