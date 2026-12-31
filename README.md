@@ -1,5 +1,7 @@
 # Smart Irrigation System — STM32 NUCLEO-C031C6 + FreeRTOS
 
+[![repository checks](https://github.com/ameniarouri-ops/Smart-Irrigation-FreeRTOS/actions/workflows/repository-checks.yml/badge.svg)](https://github.com/ameniarouri-ops/Smart-Irrigation-FreeRTOS/actions/workflows/repository-checks.yml)
+
 A two-zone automatic irrigation prototype developed for the FST course project *Gestion d'un système d'arrosage automatique intelligent*.
 
 **Author:** Amani Arouri  
